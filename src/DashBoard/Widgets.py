@@ -1,7 +1,7 @@
 import math
-from PyQt5.QtCore import Qt, QPointF, QRectF
-from PyQt5.QtGui import QPainter, QPen, QColor, QFont, QBrush, QPolygonF
-from PyQt5.QtWidgets import QWidget, QSizePolicy
+from PySide6.QtCore import Qt, QPointF, QRectF
+from PySide6.QtGui import QPainter, QPen, QColor, QFont, QBrush, QPolygonF
+from PySide6.QtWidgets import QWidget, QSizePolicy
 
 
 class DialGauge(QWidget):

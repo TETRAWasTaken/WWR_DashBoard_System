@@ -9,10 +9,10 @@ except ImportError:
     import SplashScreen as SplashScreen
 #from src.Data_Aq_Dist import mqtt_recv
 import sys
-from PyQt5.QtWidgets import (
+from PySide6.QtWidgets import (
     QApplication, QMainWindow, QStackedWidget
 )
-from PyQt5.QtCore import QTimer, Qt
+from PySide6.QtCore import QTimer, Qt
 
 #from src.Data_Aq_Dist.mqtt_recv import MQTT_Client
 
@@ -82,7 +82,7 @@ if __name__ == '__main__':
             background-color: transparent;
         }
     """)
-    logo_path = r"C:\Users\Omkarsai Sarage\OneDrive\Documents\Clubs\WWR\WWR_DashBoard_System\src\DashBoard\LOGO.jpeg"
+    logo_path = r"LOGO.jpeg"
     window = App(logo_path)
     window.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
