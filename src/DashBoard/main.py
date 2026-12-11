@@ -85,4 +85,4 @@ if __name__ == '__main__':
     logo_path = r"LOGO.jpeg"
     window = App(logo_path)
     window.show()
-    sys.exit(app.exec_())
+    sys.exit(app.exec())
