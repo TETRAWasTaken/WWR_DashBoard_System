@@ -9,10 +9,10 @@ except ImportError:
     import SplashScreen as SplashScreen
 #from src.Data_Aq_Dist import mqtt_recv
 import sys
-from PyQt5.QtWidgets import (
+from PySide6.QtWidgets import (
     QApplication, QMainWindow, QStackedWidget
 )
-from PyQt5.QtCore import QTimer, Qt
+from PySide6.QtCore import QTimer, Qt
 
 #from src.Data_Aq_Dist.mqtt_recv import MQTT_Client
 
