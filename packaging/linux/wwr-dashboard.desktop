@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=WWR Dashboard
+Comment=Wrench Weilders Racing Driver Telemetry Dashboard
+Exec=/usr/bin/wwr-dashboard
+Terminal=false
+Categories=Utility;Engineering;

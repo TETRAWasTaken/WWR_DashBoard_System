@@ -1,1 +1,1 @@
-PySide6
+-r src/frontend/requirements.txt
