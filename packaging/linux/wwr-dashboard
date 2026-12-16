@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+export PYTHONPATH="/usr/lib/wwr-dashboard${PYTHONPATH:+:$PYTHONPATH}"
+
+if [ -x /opt/wwr-dashboard/venv/bin/python3 ]; then
+    exec /opt/wwr-dashboard/venv/bin/python3 -m src.app "$@"
+fi
+
+exec python3 -m src.app "$@"
