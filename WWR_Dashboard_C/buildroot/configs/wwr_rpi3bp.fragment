@@ -1,0 +1,28 @@
+# Minimal Buildroot configuration fragment for WWR_Dashboard_C on Raspberry Pi 3B+
+# Merged on top of Buildroot's raspberrypi3_64_defconfig by setup_buildroot.sh.
+
+# Read-only root filesystem (safe against sudden kill-switch power cuts)
+# BR2_TARGET_GENERIC_REMOUNT_ROOTFS_RW is not set
+
+# Device manager so /dev/dri/card0 and CAN devices populate cleanly
+BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_EUDEV=y
+
+# OpenGL / GBM / DRM stack for SDL2 KMSDRM on Pi 3B+ VideoCore IV (vc4)
+BR2_PACKAGE_LIBDRM=y
+BR2_PACKAGE_MESA3D=y
+BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_VC4=y
+BR2_PACKAGE_MESA3D_OPENGL_EGL=y
+BR2_PACKAGE_MESA3D_OPENGL_ES=y
+
+# SDL2 + KMS/DRM (no X11 / no Wayland)
+BR2_PACKAGE_SDL2=y
+BR2_PACKAGE_SDL2_OPENGLES=y
+BR2_PACKAGE_SDL2_KMSDRM=y
+
+# WWR Dashboard C package & its dependencies
+BR2_PACKAGE_WWR_DASHBOARD=y
+
+# Rootfs overlay and post-build/image customization
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_WWR_DASHBOARD_PATH)/board/wwr-rpi3bp/rootfs_overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_WWR_DASHBOARD_PATH)/board/wwr-rpi3bp/post-build.sh"
+BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_WWR_DASHBOARD_PATH)/board/wwr-rpi3bp/post-image.sh"

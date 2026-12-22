@@ -1,0 +1,17 @@
+[Unit]
+Description=Formula Student CAN-to-MQTT Bridge (pi_can_comm)
+After=network.target mosquitto.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/fs-dashboard
+ExecStart=/opt/fs-dashboard/pi_can_comm --iface can0 --mqtt-host localhost --mqtt-port 1883
+Environment=AMBIENT_TEMP_C=25.0
+Environment=BAROMETRIC_PRESSURE_PA=101325.0
+StandardOutput=journal
+StandardError=journal
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+config BR2_PACKAGE_WWR_DASHBOARD
+	bool "wwr-dashboard"
+	depends on BR2_PACKAGE_SDL2
+	select BR2_PACKAGE_SDL2_TTF
+	select BR2_PACKAGE_SDL2_IMAGE
+	select BR2_PACKAGE_SDL2_IMAGE_PNG
+	select BR2_PACKAGE_SDL2_IMAGE_JPEG
+	select BR2_PACKAGE_DEJAVU
+	select BR2_PACKAGE_CAN_UTILS
+	select BR2_PACKAGE_IPROUTE2
+	help
+	  WWR Formula Student digital telemetry cluster (SDL2 KMS/DRM + SocketCAN).
