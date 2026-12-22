@@ -1,0 +1,53 @@
+#!/bin/sh
+# Auto-start WWR Formula Student Dashboard at boot on tty1 (Buildroot)
+
+DAEMON="/opt/fs-dashboard/fs_dashboard"
+ARGS="--fullscreen --can can0"
+# For bench testing without an ECU/CAN bus, switch ARGS to:
+# ARGS="--fullscreen --demo"
+
+PIDFILE="/var/run/fs-dashboard.pid"
+
+start() {
+    echo "Bringing up CAN interface can0 (500 kbps)..."
+    ip link set can0 up type can bitrate 500000 2>/dev/null || true
+
+    echo "Starting WWR Dashboard..."
+    (
+        export SDL_VIDEODRIVER=kmsdrm
+        export SDL_NOMOUSE=1
+        export AMBIENT_TEMP_C=25.0
+        export BAROMETRIC_PRESSURE_PA=101325.0
+
+        while true; do
+            "$DAEMON" $ARGS </dev/tty1 >/dev/tty1 2>&1
+            sleep 1
+        done
+    ) &
+    echo $! > "$PIDFILE"
+}
+
+stop() {
+    if [ -f "$PIDFILE" ]; then
+        kill "$(cat "$PIDFILE")" 2>/dev/null || true
+        rm -f "$PIDFILE"
+    fi
+    killall fs_dashboard 2>/dev/null || true
+}
+
+case "$1" in
+    start)
+        start
+        ;;
+    stop)
+        stop
+        ;;
+    restart)
+        stop
+        start
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|restart}"
+        exit 1
+        ;;
+esac
