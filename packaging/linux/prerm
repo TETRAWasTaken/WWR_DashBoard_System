@@ -1,7 +1,0 @@
-#!/bin/sh
-set -e
-
-if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
-    systemctl stop wwr-dashboard.service >/dev/null 2>&1 || true
-    systemctl disable wwr-dashboard.service >/dev/null 2>&1 || true
-fi
