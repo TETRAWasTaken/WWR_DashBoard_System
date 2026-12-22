@@ -1,0 +1,25 @@
+# Build outputs (Windows CMake/Ninja, Linux Make & CPack)
+/build/
+/_CPack_Packages/
+/buildroot/dl/
+/buildroot/output*/
+fs_dashboard
+pi_can_comm
+wwr_backend_tests
+dashboard_tests
+*.exe
+*.o
+*.obj
+*.a
+*.so
+*.dll
+*.deb
+
+# IDE, editor & OS metadata
+.vscode/
+.idea/
+CMakeUserPresets.json
+*.swp
+*.bak
+.DS_Store
+Thumbs.db
