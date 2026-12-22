@@ -1,0 +1,25 @@
+# Preserve LF line endings on Linux/Buildroot scripts even when cloned on Windows
+*.sh text eol=lf
+*.mk text eol=lf
+*.in text eol=lf
+*.fragment text eol=lf
+*.service text eol=lf
+*.desktop text eol=lf
+Makefile text eol=lf
+S99dashboard text eol=lf
+external.desc text eol=lf
+postinst text eol=lf
+prerm text eol=lf
+
+# Standard C/CMake text files
+*.c text
+*.h text
+*.md text
+CMakeLists.txt text
+.gitignore text
+.gitattributes text
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
