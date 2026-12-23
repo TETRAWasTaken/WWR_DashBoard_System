@@ -1,6 +1,8 @@
-/.venv/
-/.venv-linux/
-/build/
-/_CPack_Packages/
-.pyc
-__pycache__
+build/
+logs/
+*.log
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+.venv/
