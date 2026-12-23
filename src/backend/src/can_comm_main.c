@@ -24,7 +24,14 @@
 static void sleep_ms(int ms) { Sleep((DWORD)ms); }
 #else
 #include <unistd.h>
-static void sleep_ms(int ms) { usleep((useconds_t)ms * 1000u); }
+static void sleep_ms(int ms)
+{
+    struct timespec ts = {
+        .tv_sec = ms / 1000,
+        .tv_nsec = (long)(ms % 1000) * 1000000L
+    };
+    nanosleep(&ts, NULL);
+}
 #endif
 
 #include "wwr/can_bus.h"
