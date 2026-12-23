@@ -1,0 +1,14 @@
+# Change /home/pi/wwr-dashboard if you cloned somewhere else.
+[Unit]
+Description=WWR car dashboard
+
+[Service]
+WorkingDirectory=/home/pi/wwr-dashboard
+ExecStartPre=-/sbin/ip link set can0 up type can bitrate 500000
+# Add:  --mqtt --broker <laptop IP>  to send live data to the pits.
+ExecStart=/home/pi/wwr-dashboard/build/dashboard
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

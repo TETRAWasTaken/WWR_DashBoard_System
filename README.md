@@ -1,91 +1,97 @@
 # WWR Dashboard
 
-A unified driver telemetry application for a Raspberry Pi 3-based vehicle (FY 2025-26 / 2027 car). It combines a **C++17** SocketCAN + `libmosquitto` backend and a **Python (PySide6)** dashboard GUI under a single `wwr-dashboard` launcher, packaged as a `.deb` (with `systemd` service) for Linux/Raspberry Pi and as an installable Python package (`pyproject.toml`) for Windows/WSL and Linux.
+Driver dashboard for the Wrench Wielders Racing car (2027), written in C++17 with LVGL 9.2 for a Raspberry Pi 3 and an 800x480 screen.
 
-## Repository Layout
+![Dashboard](assets/preview.png)
 
-```text
-CMakeLists.txt                     # Top-level CMake + CPack (.deb) packaging
-pyproject.toml                     # Unified Python launcher packaging (`wwr-dashboard`)
-packaging/linux/
-├── wwr-dashboard                  # /usr/bin/wwr-dashboard wrapper script
-├── wwr-dashboard.service          # systemd service unit
-├── wwr-dashboard.desktop          # Desktop application entry
-├── postinst / prerm               # Debian maintainer scripts
-src/
-├── app.py                         # Unified launcher (starts wwr_backend + PySide6 GUI)
-├── shared/
-│   └── config.py                  # Shared MQTT config & canonical telemetry schema
-├── backend/                       # C++17 ECU acquisition & MQTT publisher (Linux/Pi)
-│   ├── CMakeLists.txt
-│   ├── include/wwr/               # Config, telemetry, CAN decoder, SocketCAN, MQTT
-│   ├── src/
-│   └── tests/backend_tests.cpp
-└── frontend/                      # Python PySide6 GUI & telemetry consumer
-    ├── assets/LOGO.jpeg
-    ├── widgets.py
-    ├── splash_screen.py
-    ├── dashboard.py
-    ├── telemetry_client.py
-    ├── main.py
-    └── requirements.txt
-```
+One program does three jobs, each in its own thread:
 
-## Unified Application Packaging
+1. **Display**: logo, a one-time gauge sweep as a self-test, then live RPM, gear, fuel, AFR and temperatures.
+2. **Log**: every raw CAN frame goes to `logs/can_<date>_<time>.log` (`candump` format).
+3. **MQTT** (optional, `--mqtt`): values as JSON about 10 times a second on `sensor/speeduino_data`.
 
-### 1. Debian / Raspberry Pi `.deb` Package (`apt` + `systemd`)
+The screen never waits for the disk or the network.
 
-System build dependencies on Debian / Raspberry Pi OS (or WSL Linux):
-`cmake`, `g++`, `pkg-config`, `libmosquitto-dev`
+## Build and run on the Pi
 
-Runtime dependencies declared in the `.deb`:
-`python3`, `python3-pyside6.qtwidgets` (Debian 13+/Ubuntu 24.10+; on older Bookworm/Ubuntu 24.04 installs use a Python venv with `pip install PySide6 paho-mqtt`), `python3-paho-mqtt`, `mosquitto`, `libmosquitto1`
+Use Raspberry Pi OS Lite (no desktop). The first build downloads LVGL, so it needs internet.
 
 ```bash
-# Build backend + generate wwr-dashboard_<ver>_<arch>.deb
-cmake -S . -B build/pkg
-cmake --build build/pkg
-ctest --test-dir build/pkg --output-on-failure
-cpack --config build/pkg/CPackConfig.cmake -G DEB
-
-# Install on Raspberry Pi / Debian / Ubuntu
-sudo apt install ./build/pkg/wwr-dashboard_*.deb
-
-# Enable/start systemd service (expects mosquitto + can0 up)
-sudo systemctl enable --now wwr-dashboard.service
+sudo apt install git cmake g++ libmosquitto-dev can-utils
+cmake -B build
+cmake --build build -j2
+sudo ip link set can0 up type can bitrate 500000
+sudo ./build/dashboard
 ```
 
-### 2. Unified Python Launcher (Linux & Windows + WSL)
+The Pi 3 has no built-in CAN, so `can0` needs a CAN HAT or MCP2515 module, set up in `/boot/firmware/config.txt` as its maker describes (check the crystal frequency).
 
-Install the unified launcher into your Python environment:
+Start on boot:
 
 ```bash
-pip install --no-build-isolation -e .
+sudo cp deploy/wwr-dashboard.service /etc/systemd/system/
+sudo systemctl enable --now wwr-dashboard
 ```
 
-Run the packaged application:
+To hide the blinking console cursor, add `vt.global_cursor_default=0` to the line in `/boot/firmware/cmdline.txt`.
+
+## Test on Windows with fake data
+
+Install [MSYS2](https://www.msys2.org), open the **UCRT64** shell, then:
 
 ```bash
-# Launch both wwr_backend (auto-detected or via WSL on Windows) and PySide6 GUI
-wwr-dashboard
-
-# Example: Windows GUI + WSL vcan0 backend on custom port
-wwr-dashboard --wsl --can-interface vcan0 --mqtt-port 11883
-
-# Frontend-only (e.g. connecting to a remote Raspberry Pi running Mosquitto)
-wwr-dashboard --frontend-only --mqtt-broker 192.168.1.50
+pacman -S git mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,SDL2,mosquitto}
+cmake -B build -G Ninja
+cmake --build build
+./build/dashboard.exe --sim
 ```
 
-You can also invoke it without installing via `python -m src.app`.
+On a Linux desktop: install `libsdl2-dev` and configure with `-DWWR_SDL=ON`.
 
-### Environment Variables
+## Options
 
-- `CAN_INTERFACE` (default: `can0`)
-- `CAN_COMMAND_INTERVAL_SEC` (default: `0`, disabled; set e.g. `5` to enable periodic `0x200` diagnostic frames)
-- `WWR_BACKEND_BIN` (optional explicit path to `wwr_backend`)
-- `MQTT_BROKER` (default: `localhost`)
-- `MQTT_PORT` (default: `1883`)
-- `MQTT_TOPIC` (default: `sensor/speeduino_data`)
-- `MQTT_USERNAME` / `MQTT_PASSWORD` (optional)
-- `AMBIENT_TEMP_C` (default: `20.0`)
-- `BAROMETRIC_PRESSURE_PA` (default: `101325.0`)
+| Option | Meaning | Default |
+|---|---|---|
+| `--sim` | Fake data instead of CAN (nothing is logged) | off |
+| `--mqtt` | Send values to an MQTT broker | off |
+| `--broker HOST`, `--port N` | Broker address | `localhost`, `1883` |
+| `--can IFACE` | CAN interface | `can0` |
+| `--log-dir DIR` | Where logs go | `logs` |
+| `--fb DEVICE` | Framebuffer | `/dev/fb0` |
+
+## Watching from the pits
+
+Run Mosquitto on the laptop. It only accepts local connections by default, so give it a config file containing:
+
+```
+listener 1883
+allow_anonymous true
+```
+
+This lets anyone on the network connect, so use your own team Wi-Fi.
+
+```bash
+mosquitto -c pits.conf -v
+mosquitto_sub -t sensor/speeduino_data     # in a second terminal
+./build/dashboard --mqtt --broker <laptop IP>   # on the Pi
+```
+
+## CAN messages
+
+All values are big-endian. IDs are in `src/data.hpp` and must match the ECU.
+
+| ID | Signal | Bytes | Unit |
+|---|---|---|---|
+| 0x100 | Throttle | 2 | % |
+| 0x101 | Lambda (shown as AFR) | 2 | value x 100 |
+| 0x102 | RPM | 2 | rpm |
+| 0x103 | Gear | 1 | 0 = neutral |
+| 0x104 | Coolant | 2 | °C |
+| 0x105 | Exhaust (**placeholder ID**) | 2 | °C |
+| 0x106 | Fuel (**placeholder ID**) | 2 | % |
+
+A value that stops arriving turns into dashes (after 1 s, or 3 s for temperatures and fuel) instead of freezing on screen.
+
+## Changing the look
+
+Layout and colours are in `src/ui.cpp`; `TACH_MAX`, `REDLINE_SEG` and `LOW_FUEL` are at the top. After replacing `assets/LOGO.jpeg`, run `python3 tools/make_logo.py`.

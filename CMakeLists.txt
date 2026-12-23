@@ -1,77 +1,49 @@
 cmake_minimum_required(VERSION 3.16)
-project(wwr_dashboard VERSION 1.0.0 LANGUAGES CXX)
-
+project(wwr_dashboard C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
 
-include(CTest)
-include(GNUInstallDirs)
+# Windows always draws in an SDL window. Linux draws straight to /dev/fb0 unless WWR_SDL=ON.
+if(WIN32)
+  set(WWR_SDL ON)
+else()
+  option(WWR_SDL "Draw in an SDL window (desktop testing)" OFF)
+endif()
 
-add_subdirectory(src/backend)
+set(LV_CONF_PATH ${CMAKE_CURRENT_SOURCE_DIR}/lv_conf.h CACHE STRING "" FORCE)
+set(LV_CONF_BUILD_DISABLE_EXAMPLES ON CACHE BOOL "" FORCE)
+set(LV_CONF_BUILD_DISABLE_DEMOS ON CACHE BOOL "" FORCE)
+set(LV_CONF_BUILD_DISABLE_THORVG_INTERNAL ON CACHE BOOL "" FORCE)
 
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    install(FILES
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/__init__.py
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/app.py
-        DESTINATION lib/wwr-dashboard/src
-    )
+include(FetchContent)
+FetchContent_Declare(lvgl
+  GIT_REPOSITORY https://github.com/lvgl/lvgl.git
+  GIT_TAG v9.2.2
+  GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(lvgl)
 
-    install(DIRECTORY
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/frontend
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/shared
-        DESTINATION lib/wwr-dashboard/src
-        PATTERN "__pycache__" EXCLUDE
-        PATTERN "*.pyc" EXCLUDE
-        PATTERN "requirements.txt" EXCLUDE
-    )
+add_executable(dashboard src/main.cpp src/ui.cpp src/io.cpp src/logo.c)
+target_link_libraries(dashboard PRIVATE lvgl::lvgl)
 
-    install(PROGRAMS
-        ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/wwr-dashboard
-        DESTINATION ${CMAKE_INSTALL_BINDIR}
-    )
+find_package(Threads REQUIRED)
+target_link_libraries(dashboard PRIVATE Threads::Threads)
 
-    install(FILES
-        ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/wwr-dashboard.service
-        DESTINATION lib/systemd/system
-    )
+if(WWR_SDL)
+  find_package(SDL2 REQUIRED)
+  target_compile_definitions(lvgl PUBLIC WWR_SDL)
+  target_include_directories(lvgl PUBLIC ${SDL2_INCLUDE_DIRS})
+  target_link_libraries(lvgl PUBLIC SDL2::SDL2)
+endif()
 
-    install(FILES
-        ${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/wwr-dashboard.desktop
-        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications
-    )
-
-    # Debian (.deb) package configuration via CPack
-    set(CPACK_GENERATOR "DEB")
-    set(CPACK_PACKAGE_DIRECTORY "${CMAKE_BINARY_DIR}")
-    set(CPACK_PACKAGE_NAME "wwr-dashboard")
-    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-    set(CPACK_PACKAGE_CONTACT "Wrench Weilders Racing <wwr@example.com>")
-    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
-        "WWR Vehicle Telemetry Dashboard (C++17 SocketCAN/MQTT backend + PySide6 GUI)"
-    )
-    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
-    set(CPACK_SET_DESTDIR OFF)
-
-    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
-        set(WWR_DEB_ARCH "arm64")
-    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^arm")
-        set(WWR_DEB_ARCH "armhf")
-    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$")
-        set(WWR_DEB_ARCH "amd64")
-    else()
-        set(WWR_DEB_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
-    endif()
-
-    set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "${WWR_DEB_ARCH}")
-    set(CPACK_DEBIAN_PACKAGE_SECTION "electronics")
-    set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "python3, python3-pyside6.qtwidgets | python3-pyside6, python3-paho-mqtt, mosquitto, libmosquitto1, fonts-dejavu-core, libegl1, libgles2, libgbm1, libdrm2, libxkbcommon0, libfontconfig1, libdbus-1-3"
-    )
-    set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
-        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/postinst;${CMAKE_CURRENT_SOURCE_DIR}/packaging/linux/prerm"
-    )
-    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
-
-    include(CPack)
+find_library(MOSQUITTO_LIB mosquitto)
+find_path(MOSQUITTO_INCLUDE mosquitto.h)
+if(MOSQUITTO_LIB AND MOSQUITTO_INCLUDE)
+  target_compile_definitions(dashboard PRIVATE WWR_MQTT)
+  target_include_directories(dashboard PRIVATE ${MOSQUITTO_INCLUDE})
+  target_link_libraries(dashboard PRIVATE ${MOSQUITTO_LIB})
+else()
+  message(WARNING "libmosquitto not found: building without --mqtt")
 endif()
