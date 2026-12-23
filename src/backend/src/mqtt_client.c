@@ -42,6 +42,7 @@ static bool would_block(void)
 #include <fcntl.h>
 #include <netdb.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 static void ensure_wsa(void) {}
 static void close_sock(int fd) { close(fd); }

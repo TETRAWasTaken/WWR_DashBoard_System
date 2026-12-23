@@ -14,6 +14,8 @@ dashboard_tests
 *.so
 *.dll
 *.deb
+__pycache__/
+*.py[cod]
 
 # IDE, editor & OS metadata
 .vscode/
